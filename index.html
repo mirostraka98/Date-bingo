@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Date Bingo</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    /* ---- Header ---- */
+    header {
+      text-align: center;
+      padding: 24px 16px 8px;
+    }
+    header h1 {
+      font-size: 2rem;
+      color: #ff6b6b;
+      letter-spacing: 1px;
+    }
+    header h1 span { font-size: 1.6rem; }
+    header p {
+      color: #aaa;
+      font-size: 0.85rem;
+      margin-top: 4px;
+    }
+
+    /* ---- Spinner Section ---- */
+    .spinner-section {
+      width: 100%;
+      max-width: 420px;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .spinner-display {
+      width: 100%;
+      height: 120px;
+      background: linear-gradient(135deg, #16213e, #0f3460);
+      border: 2px solid #ff6b6b;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      font-weight: 600;
+      text-align: center;
+      padding: 16px;
+      overflow: hidden;
+      position: relative;
+    }
+    .spinner-display.spinning {
+      border-color: #ffd93d;
+    }
+    .spinner-display .idea-text {
+      transition: opacity 0.05s;
+    }
+
+    .spin-btn {
+      margin-top: 16px;
+      padding: 14px 48px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #1a1a2e;
+      background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+    }
+    .spin-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 6px 20px rgba(255, 107, 107, 0.6);
+    }
+    .spin-btn:active { transform: scale(0.97); }
+    .spin-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .done-btn {
+      margin-top: 12px;
+      padding: 10px 32px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #1a1a2e;
+      background: #ffd93d;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: transform 0.15s;
+      display: none;
+    }
+    .done-btn.visible { display: inline-block; }
+    .done-btn:hover { transform: scale(1.05); }
+
+    /* ---- Tabs ---- */
+    .tabs-container {
+      width: 100%;
+      max-width: 420px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 0 16px 16px;
+    }
+
+    .tab-bar {
+      display: flex;
+      gap: 0;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      background: #16213e;
+      color: #aaa;
+      border: 2px solid #16213e;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn:first-child { border-radius: 10px 0 0 10px; }
+    .tab-btn:last-child { border-radius: 0 10px 10px 0; }
+    .tab-btn.active {
+      color: #ff6b6b;
+      border-color: #ff6b6b;
+      background: rgba(255, 107, 107, 0.1);
+    }
+
+    /* ---- Ideas Tab ---- */
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .add-idea-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .add-idea-row input {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 2px solid #16213e;
+      background: #16213e;
+      color: #eee;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .add-idea-row input:focus { border-color: #ff6b6b; }
+    .add-idea-row input::placeholder { color: #666; }
+    .add-idea-row button {
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: none;
+      background: #ff6b6b;
+      color: #1a1a2e;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .add-idea-row button:hover { transform: scale(1.05); }
+
+    .ideas-list, .history-list {
+      list-style: none;
+      max-height: 45vh;
+      overflow-y: auto;
+    }
+    .ideas-list li, .history-list li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: #16213e;
+      border-radius: 10px;
+      margin-bottom: 6px;
+      font-size: 0.9rem;
+    }
+    .ideas-list li .idea-name { flex: 1; }
+    .ideas-list li .delete-btn {
+      background: none;
+      border: none;
+      color: #ff6b6b;
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 0 4px;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .ideas-list li .delete-btn:hover { opacity: 1; }
+
+    /* ---- History Tab ---- */
+    .history-list li {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+    .history-list li .history-top {
+      display: flex;
+      width: 100%;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .history-list li .history-date {
+      font-size: 0.75rem;
+      color: #888;
+    }
+    .history-list li .restore-btn {
+      background: none;
+      border: none;
+      color: #ffd93d;
+      font-size: 0.8rem;
+      cursor: pointer;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+    }
+    .history-list li .restore-btn:hover { opacity: 1; }
+
+    .empty-state {
+      text-align: center;
+      color: #555;
+      padding: 32px 16px;
+      font-size: 0.9rem;
+    }
+
+    .ideas-count {
+      text-align: center;
+      font-size: 0.75rem;
+      color: #555;
+      margin-top: 8px;
+    }
+
+    /* ---- Confetti ---- */
+    .confetti-piece {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      top: -10px;
+      border-radius: 2px;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    /* ---- Lock Screen ---- */
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      background: #1a1a2e;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      gap: 16px;
+    }
+    .lock-screen.hidden { display: none; }
+    .lock-screen h1 {
+      font-size: 2rem;
+      color: #ff6b6b;
+    }
+    .lock-screen p {
+      color: #aaa;
+      font-size: 0.9rem;
+    }
+    .lock-screen input {
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: 2px solid #16213e;
+      background: #16213e;
+      color: #eee;
+      font-size: 1rem;
+      outline: none;
+      text-align: center;
+      width: 240px;
+      transition: border-color 0.2s;
+    }
+    .lock-screen input:focus { border-color: #ff6b6b; }
+    .lock-screen button {
+      padding: 12px 40px;
+      border-radius: 50px;
+      border: none;
+      background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+      color: #1a1a2e;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .lock-screen button:hover { transform: scale(1.05); }
+    .lock-error {
+      color: #ff6b6b;
+      font-size: 0.85rem;
+      min-height: 1.2em;
+    }
+
+    /* ---- Scrollbar ---- */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+  </style>
+</head>
+<body>
+
+  <!-- Lock Screen -->
+  <div class="lock-screen" id="lockScreen">
+    <h1>🎲 Date Bingo</h1>
+    <p>Enter password to continue</p>
+    <input type="password" id="lockPassword" placeholder="Password..." autofocus>
+    <button id="lockBtn">Unlock</button>
+    <span class="lock-error" id="lockError"></span>
+  </div>
+
+  <header>
+    <h1><span>🎲</span> Date Bingo</h1>
+    <p>Spin for your next date idea!</p>
+  </header>
+
+  <section class="spinner-section">
+    <div class="spinner-display" id="spinnerDisplay">
+      <span class="idea-text">Tap Spin to pick a date!</span>
+    </div>
+    <button class="spin-btn" id="spinBtn">Spin!</button>
+    <button class="done-btn" id="doneBtn">We did it! ✓</button>
+  </section>
+
+  <section class="tabs-container">
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="ideas">Ideas</button>
+      <button class="tab-btn" data-tab="history">History</button>
+    </div>
+
+    <div class="tab-content active" id="tab-ideas">
+      <div class="add-idea-row">
+        <input type="text" id="newIdeaInput" placeholder="Add a date idea..." maxlength="80">
+        <button id="addIdeaBtn">Add</button>
+      </div>
+      <ul class="ideas-list" id="ideasList"></ul>
+      <p class="ideas-count" id="ideasCount"></p>
+    </div>
+
+    <div class="tab-content" id="tab-history">
+      <ul class="history-list" id="historyList"></ul>
+    </div>
+  </section>
+
+  <script>
+    // ---- Password Lock ----
+    const PASS_HASH = "573d3604573d37b6";
+    function simpleHash(str) {
+      let h = 0x811c9dc5;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 0x01000193);
+      }
+      return (h >>> 0).toString(16).padStart(8, "0") +
+             ((h >>> 0 ^ str.length * 31) >>> 0).toString(16).padStart(8, "0");
+    }
+
+    const lockScreen = document.getElementById("lockScreen");
+    const lockPassword = document.getElementById("lockPassword");
+    const lockBtn = document.getElementById("lockBtn");
+    const lockError = document.getElementById("lockError");
+
+    // Check if already unlocked on this device
+    if (localStorage.getItem("dateBingo_unlocked") === PASS_HASH) {
+      lockScreen.classList.add("hidden");
+    }
+
+    function tryUnlock() {
+      const hash = simpleHash(lockPassword.value);
+      if (hash === PASS_HASH) {
+        localStorage.setItem("dateBingo_unlocked", PASS_HASH);
+        lockScreen.classList.add("hidden");
+        lockError.textContent = "";
+      } else {
+        lockError.textContent = "Wrong password!";
+        lockPassword.value = "";
+        lockPassword.focus();
+      }
+    }
+
+    lockBtn.addEventListener("click", tryUnlock);
+    lockPassword.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") tryUnlock();
+    });
+
+    // ---- Default Ideas ----
+    const DEFAULT_IDEAS = [
+      "Picnic in the park", "Go hiking together", "Bike ride around town",
+      "Stargazing night", "Beach day", "Visit a farmers market",
+      "Cook a new recipe together", "Food truck crawl", "Bake a dessert together",
+      "Sushi night", "Breakfast for dinner", "Homemade pizza night",
+      "Escape room", "Mini road trip", "Try a new sport together",
+      "Karaoke night", "Bowling date", "Go-kart racing",
+      "Movie marathon", "Build a blanket fort", "Board game night",
+      "Puzzle night", "Spa day at home", "Sunrise or sunset watching",
+      "Paint night", "Pottery class", "Learn a dance together",
+      "Photo walk around the city", "Write love letters to each other",
+      "Museum visit", "Bookstore date", "Thrift shopping adventure",
+      "Comedy show", "Live music night"
+    ];
+
+    // ---- State ----
+    let ideas = [];
+    let history = [];
+    let lastPickedIdea = null;
+    let isSpinning = false;
+
+    // ---- LocalStorage ----
+    function loadData() {
+      const savedIdeas = localStorage.getItem("dateBingo_ideas");
+      const savedHistory = localStorage.getItem("dateBingo_history");
+
+      if (savedIdeas) {
+        ideas = JSON.parse(savedIdeas);
+      } else {
+        ideas = DEFAULT_IDEAS.map((text, i) => ({ id: Date.now() + i, text }));
+        saveIdeas();
+      }
+
+      history = savedHistory ? JSON.parse(savedHistory) : [];
+    }
+
+    function saveIdeas() {
+      localStorage.setItem("dateBingo_ideas", JSON.stringify(ideas));
+    }
+
+    function saveHistory() {
+      localStorage.setItem("dateBingo_history", JSON.stringify(history));
+    }
+
+    // ---- DOM refs ----
+    const spinnerDisplay = document.getElementById("spinnerDisplay");
+    const ideaText = spinnerDisplay.querySelector(".idea-text");
+    const spinBtn = document.getElementById("spinBtn");
+    const doneBtn = document.getElementById("doneBtn");
+    const ideasList = document.getElementById("ideasList");
+    const historyList = document.getElementById("historyList");
+    const newIdeaInput = document.getElementById("newIdeaInput");
+    const addIdeaBtn = document.getElementById("addIdeaBtn");
+    const ideasCount = document.getElementById("ideasCount");
+
+    // ---- Spin Logic ----
+    function spin() {
+      if (isSpinning || ideas.length === 0) return;
+
+      isSpinning = true;
+      spinBtn.disabled = true;
+      doneBtn.classList.remove("visible");
+      spinnerDisplay.classList.add("spinning");
+
+      const totalDuration = 2500;
+      const startInterval = 50;
+      const endInterval = 250;
+      const startTime = Date.now();
+
+      function tick() {
+        const elapsed = Date.now() - startTime;
+        const progress = Math.min(elapsed / totalDuration, 1);
+
+        // Ease-out: interval gets longer as we go
+        const interval = startInterval + (endInterval - startInterval) * Math.pow(progress, 2);
+
+        // Pick a random idea to show
+        const randomIdx = Math.floor(Math.random() * ideas.length);
+        ideaText.textContent = ideas[randomIdx].text;
+
+        if (progress < 1) {
+          setTimeout(tick, interval);
+        } else {
+          // Final pick
+          const finalIdx = Math.floor(Math.random() * ideas.length);
+          lastPickedIdea = ideas[finalIdx];
+          ideaText.textContent = lastPickedIdea.text;
+
+          isSpinning = false;
+          spinBtn.disabled = false;
+          spinnerDisplay.classList.remove("spinning");
+          doneBtn.classList.add("visible");
+
+          launchConfetti();
+        }
+      }
+
+      tick();
+    }
+
+    spinBtn.addEventListener("click", spin);
+
+    // ---- "We did it!" ----
+    doneBtn.addEventListener("click", () => {
+      if (!lastPickedIdea) return;
+
+      // Move to history
+      history.unshift({
+        id: lastPickedIdea.id,
+        text: lastPickedIdea.text,
+        completedDate: new Date().toLocaleDateString()
+      });
+      saveHistory();
+
+      // Remove from ideas
+      ideas = ideas.filter(i => i.id !== lastPickedIdea.id);
+      saveIdeas();
+
+      lastPickedIdea = null;
+      doneBtn.classList.remove("visible");
+      ideaText.textContent = ideas.length > 0 ? "Spin again!" : "Add some ideas first!";
+
+      renderIdeas();
+      renderHistory();
+    });
+
+    // ---- Add Idea ----
+    function addIdea() {
+      const text = newIdeaInput.value.trim();
+      if (!text) return;
+
+      ideas.push({ id: Date.now(), text });
+      saveIdeas();
+      newIdeaInput.value = "";
+      renderIdeas();
+    }
+
+    addIdeaBtn.addEventListener("click", addIdea);
+    newIdeaInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") addIdea();
+    });
+
+    // ---- Delete Idea ----
+    function deleteIdea(id) {
+      ideas = ideas.filter(i => i.id !== id);
+      saveIdeas();
+      renderIdeas();
+    }
+
+    // ---- Restore from History ----
+    function restoreIdea(index) {
+      const item = history[index];
+      ideas.push({ id: Date.now(), text: item.text });
+      history.splice(index, 1);
+      saveIdeas();
+      saveHistory();
+      renderIdeas();
+      renderHistory();
+    }
+
+    // ---- Render Ideas ----
+    function renderIdeas() {
+      if (ideas.length === 0) {
+        ideasList.innerHTML = '<li class="empty-state" style="background:none">No ideas yet. Add some above!</li>';
+        ideasCount.textContent = "";
+        return;
+      }
+
+      ideasList.innerHTML = ideas.map(idea => `
+        <li>
+          <span class="idea-name">${escapeHtml(idea.text)}</span>
+          <button class="delete-btn" onclick="deleteIdea(${idea.id})" title="Remove">&times;</button>
+        </li>
+      `).join("");
+
+      ideasCount.textContent = `${ideas.length} idea${ideas.length !== 1 ? "s" : ""} in the pool`;
+    }
+
+    // ---- Render History ----
+    function renderHistory() {
+      if (history.length === 0) {
+        historyList.innerHTML = '<li class="empty-state" style="background:none">No dates yet. Go spin!</li>';
+        return;
+      }
+
+      historyList.innerHTML = history.map((item, idx) => `
+        <li>
+          <div class="history-top">
+            <span>${escapeHtml(item.text)}</span>
+            <button class="restore-btn" onclick="restoreIdea(${idx})">↩ Restore</button>
+          </div>
+          <span class="history-date">${item.completedDate}</span>
+        </li>
+      `).join("");
+    }
+
+    // ---- Tabs ----
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // ---- Confetti ----
+    function launchConfetti() {
+      const colors = ["#ff6b6b", "#ffd93d", "#6bcb77", "#4d96ff", "#ff922b", "#cc5de8"];
+      const count = 60;
+
+      for (let i = 0; i < count; i++) {
+        const piece = document.createElement("div");
+        piece.className = "confetti-piece";
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.left = Math.random() * 100 + "vw";
+        piece.style.width = (Math.random() * 8 + 5) + "px";
+        piece.style.height = (Math.random() * 8 + 5) + "px";
+        piece.style.borderRadius = Math.random() > 0.5 ? "50%" : "2px";
+        document.body.appendChild(piece);
+
+        const duration = Math.random() * 1500 + 1500;
+        const xDrift = (Math.random() - 0.5) * 200;
+
+        piece.animate([
+          { transform: "translateY(0) rotate(0deg)", opacity: 1 },
+          { transform: `translateY(100vh) translateX(${xDrift}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }
+        ], {
+          duration,
+          easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)"
+        }).onfinish = () => piece.remove();
+      }
+    }
+
+    // ---- Utility ----
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // ---- Init ----
+    loadData();
+    renderIdeas();
+    renderHistory();
+  </script>
+</body>
+</html>
